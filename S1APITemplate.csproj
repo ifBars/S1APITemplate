@@ -71,15 +71,10 @@
     <AssemblyName>S1APITemplate_Il2cpp</AssemblyName>
   </PropertyGroup>
 
+  <!-- 3.3.0 is the first version with the IL2CPP build and ToS1() that a compiler build needs. -->
   <ItemGroup Condition="'$(UseLocalS1APIForked)' != 'true'">
-    <PackageReference Include="S1API.Forked" Version="3.3.0" />
-  </ItemGroup>
-
-  <!-- The package's compile reference is the Mono build of S1API. A hand-built Il2cpp configuration compiles
-       against the IL2CPP build the package also carries. A compiler build does this by itself. -->
-  <ItemGroup Condition="'$(UseLocalS1APIForked)' != 'true' and '$(Configuration)' == 'Il2cpp' and '$(_CompilerBuild)' != 'true'">
-    <PackageReference Update="S1API.Forked" ExcludeAssets="compile" />
-    <Reference Include="$(S1ApiIl2CppAssembly)" Private="false" />
+    <PackageReference Include="S1API.Forked" Version="3.2.5" Condition="'$(_CompilerBuild)' != 'true'" />
+    <PackageReference Include="S1API.Forked" Version="3.3.0" Condition="'$(_CompilerBuild)' == 'true'" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(UseLocalS1APIForked)' == 'true' and '$(_CompilerBuild)' == 'true'">
