@@ -125,7 +125,7 @@ if (wrapper != null)
 - On IL2CPP the mod needs `S1Interop.Runtime.dll` in the game's `UserLibs` folder. S1API releases include it, so players who install S1API already have it.
 - The pinned tool version is in `.config/dotnet-tools.json` and the build files in `.s1interop/` belong to that version. Commit both.
 
-The [S1API direct game access guide](https://ifbars.github.io/S1API-docs/) and the [S1Interop documentation](https://ifbars.github.io/S1Interop/) describe what the compiler supports and its limits.
+The [S1API direct game access guide](https://ifbars.github.io/S1API/) and the [S1Interop documentation](https://ifbars.github.io/S1Interop/) describe what the compiler supports and its limits.
 
 ### Without the compiler
 
@@ -200,4 +200,4 @@ They are development guidance only. They are not compiled into the mod DLL and s
 
 - [S1API GitHub](https://github.com/ifBars/S1API)
 - [S1API.Forked on NuGet](https://www.nuget.org/packages/S1API.Forked)
-- [S1API Documentation](https://ifbars.github.io/S1API-docs/)
+- [S1API Documentation](https://ifbars.github.io/S1API/)
