@@ -5,3 +5,4 @@ obj/
 /.vs/
 .vs/
 local.build.props
+/lib/s1api-beta/

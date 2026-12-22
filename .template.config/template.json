@@ -22,6 +22,7 @@
         "**/[Oo]bj/**",
         ".vs/**",
         "local.build.props",
+        "lib/s1api-beta/**",
         "**/*.user",
         "**/*.suo",
         ".git",
