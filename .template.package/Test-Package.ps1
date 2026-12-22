@@ -20,7 +20,7 @@ function Assert-Project {
     foreach ($file in $expected) {
         if (-not (Test-Path -LiteralPath (Join-Path $Path $file))) { throw "$Path has no $file." }
     }
-    foreach ($file in ".github", ".template.package", ".template.config", "local.build.props", "lib") {
+    foreach ($file in "LICENSE", ".github", ".template.package", ".template.config", "local.build.props", "lib") {
         if (Test-Path -LiteralPath (Join-Path $Path $file)) { throw "$Path should not contain $file." }
     }
     if ((Get-Content -Raw (Join-Path $Path "MyMod.csproj")) -notmatch "<UseS1InteropCompiler>$Compiler</UseS1InteropCompiler>") {

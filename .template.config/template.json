@@ -28,6 +28,7 @@
         ".git",
         ".git/**",
         ".claude/**",
+        "LICENSE",
         ".github/**",
         ".template.package/**",
         ".template.config/**"
