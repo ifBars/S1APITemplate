@@ -2,7 +2,7 @@
 
 A beginner-friendly Schedule I mod template for [S1API.Forked](https://www.nuget.org/packages/S1API.Forked), MelonLoader, and Harmony. The project currently pins S1API.Forked 3.2.5.
 
-> **Not available yet:** the compiler option (`--compiler`, `DualRuntime`) needs S1API.Forked 3.3.0, which is not released yet. Until then its restore fails with `NU1102`. S1API-only projects are not affected.
+> **Beta only for now:** the compiler option (`--compiler`, `DualRuntime`) needs S1API 3.3.0, which is only out as a beta. Set those projects up with `.\setup.ps1 -Beta`, as described in [Using the S1API Beta](#using-the-s1api-beta). Without it, their restore fails with `NU1102`. S1API-only projects are not affected.
 
 ## Pick an Approach
 
@@ -61,6 +61,20 @@ To copy successful builds into the target `Mods` folder, generate props with dep
 ```powershell
 .\setup.ps1 -EnableDeployment -Force
 ```
+
+## Using the S1API Beta
+
+S1API betas support the Schedule I beta game build and are not on NuGet. To build against the newest one, run the setup script with `-Beta`:
+
+```powershell
+.\setup.ps1 -Beta
+```
+
+It downloads the release from [GitHub](https://github.com/ifBars/S1API/releases) into `lib/s1api-beta/`, which git ignores, and points `local.build.props` at it. This works for every configuration, with or without the compiler.
+
+- Your game installs have to be on the beta branches: `alternate-beta` for Mono and `beta` for IL2CPP. The script prints the installs it picked. Pass `-MonoPath` and `-Il2CppPath` if they are wrong.
+- Install the same S1API release in the game, including its `UserLibs` folder.
+- Run `.\setup.ps1 -Beta -Force` to update to a newer beta, and `.\setup.ps1 -Force` to go back to the NuGet package. `-Force` rewrites `local.build.props`, so pass your other options again.
 
 ## Build Configurations
 
