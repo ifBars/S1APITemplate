@@ -13,6 +13,7 @@
     <PackageProjectUrl>https://ifbars.github.io/S1API/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/ifBars/S1APITemplate</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
 
     <IncludeBuildOutput>false</IncludeBuildOutput>
@@ -33,7 +34,7 @@
     <PropertyGroup>
       <_TemplateRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..'))</_TemplateRoot>
     </PropertyGroup>
-    <Exec Command="git -c core.quotepath=off ls-files -- . &quot;:(exclude).github&quot; &quot;:(exclude).template.package&quot;"
+    <Exec Command="git -c core.quotepath=off ls-files -- . &quot;:(exclude)LICENSE&quot; &quot;:(exclude).github&quot; &quot;:(exclude).template.package&quot;"
           WorkingDirectory="$(_TemplateRoot)" ConsoleToMSBuild="true" StandardOutputImportance="low">
       <Output TaskParameter="ConsoleOutput" ItemName="_TemplateFile" />
     </Exec>
