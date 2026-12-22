@@ -23,8 +23,40 @@
         ".vs/**",
         "local.build.props",
         "**/*.user",
-        "**/*.suo"
+        "**/*.suo",
+        ".git",
+      ".git/**",
+        ".claude/**",
+        ".template.config/**"
       ]
     }
-  ]
+  ],
+  "symbols": {
+    "compiler": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "displayName": "Use the S1Interop compiler",
+      "description": "Write ordinary ScheduleOne code once and build it for Mono and IL2CPP with the S1Interop compiler."
+    },
+    "compilerProperty": {
+      "type": "generated",
+      "generator": "switch",
+      "replaces": "<UseS1InteropCompiler>false</UseS1InteropCompiler>",
+      "parameters": {
+        "evaluator": "C++",
+        "datatype": "string",
+        "cases": [
+          {
+            "condition": "(compiler)",
+            "value": "<UseS1InteropCompiler>true</UseS1InteropCompiler>"
+          },
+          {
+            "condition": "(!compiler)",
+            "value": "<UseS1InteropCompiler>false</UseS1InteropCompiler>"
+          }
+        ]
+      }
+    }
+  }
 }

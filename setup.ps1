@@ -68,6 +68,22 @@ function Convert-ToXmlText {
     return [System.Security.SecurityElement]::Escape($Value)
 }
 
+# A project that uses the S1Interop compiler builds with the tool pinned in .config/dotnet-tools.json.
+$usesCompiler = Get-ChildItem -LiteralPath $PSScriptRoot -Filter "*.csproj" |
+    Select-String -SimpleMatch "<UseS1InteropCompiler>true</UseS1InteropCompiler>" -Quiet
+if ($usesCompiler) {
+    Push-Location $PSScriptRoot
+    try {
+        dotnet tool restore
+        if ($LASTEXITCODE -ne 0) {
+            throw "dotnet tool restore failed. The S1Interop compiler needs the .NET 8 SDK or later."
+        }
+    }
+    finally {
+        Pop-Location
+    }
+}
+
 $propsPath = Join-Path $PSScriptRoot "local.build.props"
 if ((Test-Path -LiteralPath $propsPath) -and -not $Force) {
     Write-Host "local.build.props already exists. Re-run with -Force to overwrite it."
@@ -122,4 +138,7 @@ if ($MonoPath) {
 }
 if ($Il2CppPath) {
     Write-Host "Il2Cpp install: $Il2CppPath"
+}
+if ($usesCompiler -and ($MonoPath -eq $Il2CppPath -or -not $MonoPath -or -not $Il2CppPath)) {
+    Write-Warning "The S1Interop compiler needs a separate Mono install and IL2CPP install on the same game version. Re-run with -MonoPath and -Il2CppPath."
 }

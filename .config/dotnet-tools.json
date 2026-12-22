@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "s1interop": {
+      "version": "0.1.0",
+      "commands": [
+        "s1interop"
+      ]
+    }
+  }
+}

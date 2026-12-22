@@ -1,8 +1,8 @@
 # S1APITemplate
 
-A beginner-friendly Schedule I mod template for [S1API.Forked](https://www.nuget.org/packages/S1API.Forked), MelonLoader, and Harmony. The project currently pins S1API.Forked 3.1.4.
+A beginner-friendly Schedule I mod template for [S1API.Forked](https://www.nuget.org/packages/S1API.Forked), MelonLoader, and Harmony. The project currently pins S1API.Forked 3.3.0.
 
-The default path is `CrossCompat`: one mod assembly that stays on S1API/MelonLoader abstractions and avoids direct `ScheduleOne` or `Il2CppScheduleOne` game types. Use `Mono` or `Il2cpp` only when your mod intentionally needs runtime-specific game assemblies.
+The default path is `CrossCompat`: one mod assembly that stays on S1API/MelonLoader abstractions and avoids direct `ScheduleOne` or `Il2CppScheduleOne` game types. When your mod needs game types that S1API does not wrap, either turn on the [S1Interop compiler](#direct-game-access-with-the-s1interop-compiler) and write that code once, or build `Mono` and `Il2cpp` by hand and handle the runtime differences yourself.
 
 ## Quick Start
 
@@ -13,6 +13,8 @@ dotnet new install .
 dotnet new s1api -n MyScheduleOneMod
 Set-Location .\MyScheduleOneMod
 ```
+
+Add `--compiler` to `dotnet new s1api` to start with the S1Interop compiler turned on.
 
 2. Run the setup script once from the generated project:
 
@@ -62,6 +64,49 @@ dotnet build .\S1APITemplate.sln -c Il2cpp
 
 Players still need MelonLoader and S1API installed in the game at runtime.
 
+## Direct Game Access With the S1Interop Compiler
+
+S1API wrappers cover most mods. When you need a game type directly, the [S1Interop](https://github.com/ifBars/S1Interop) compiler lets you write ordinary `ScheduleOne` code once, without `#if` blocks or `Il2Cpp` type names, and builds it for both runtimes. The compiler is experimental, so test your mod on each runtime.
+
+Turn it on in `S1APITemplate.csproj` (`dotnet new s1api --compiler` does this for you):
+
+```xml
+<UseS1InteropCompiler>true</UseS1InteropCompiler>
+```
+
+Then, with the .NET 8 SDK or later:
+
+```powershell
+.\setup.ps1
+dotnet tool restore
+dotnet build .\S1APITemplate.sln -c Mono
+dotnet build .\S1APITemplate.sln -c Il2cpp
+```
+
+- Both builds need both installs, on the same game version, and the IL2CPP install must have been launched once with MelonLoader. `local.build.props` has to name both.
+- You ship two DLLs, `S1APITemplate_Mono.dll` and `S1APITemplate_Il2cpp.dll`. `CrossCompat` is not used in this mode.
+- S1API wrappers that hold a game object give it to you with `ToS1()`, and some take one back with `FromS1`:
+
+```csharp
+using ScheduleOne.PlayerScripts;
+
+S1API.Entities.Player? wrapper = S1API.Entities.Player.Local;
+if (wrapper != null)
+{
+    Player player = wrapper.ToS1();
+    LoggerInstance.Msg($"{player.PlayerName} is at {player.transform.position}");
+}
+```
+
+- On IL2CPP the mod needs `S1Interop.Runtime.dll` in the game's `UserLibs` folder. S1API releases include it, so players who install S1API already have it.
+- The pinned tool version is in `.config/dotnet-tools.json` and the build files in `.s1interop/` belong to that version. Commit both.
+
+The [S1API direct game access guide](https://ifbars.github.io/S1API-docs/) and the [S1Interop documentation](https://ifbars.github.io/S1Interop/) describe what the compiler supports and its limits.
+
+### Without the compiler
+
+With `UseS1InteropCompiler` left `false`, `Mono` and `Il2cpp` are ordinary builds against each runtime's game assemblies, and you handle the differences with `#if MONO` / `#if IL2CPP`. Calling `ToS1()` in such a build reports the warning `S1IC050`. It is a reminder that the result is a different type on each runtime; if you build per runtime on purpose, add `<NoWarn>$(NoWarn);S1IC050</NoWarn>` to the project.
+
 ## Developing Against a Local S1API Checkout
 
 The default package reference is recommended for released mods. To compile against a sibling S1API checkout, build the matching S1API target and enable the local reference in `local.build.props`:
@@ -87,6 +132,8 @@ The project includes the common references that S1API mods usually need so new m
 - `Assembly-CSharp` and `Assembly-CSharp-firstpass` for `Mono` and `Il2cpp` only.
 - `Il2CppInterop.Runtime` for `Il2cpp`.
 
+A compiler build references every game assembly, MelonLoader and Harmony from the two installs instead.
+
 If your mod needs a less common Unity, FishNet, Steamworks, or Schedule One assembly, add it near the matching reference group in `S1APITemplate.csproj`.
 
 ## Project Layout
@@ -97,6 +144,9 @@ S1APITemplate/
 |   `-- skills/
 |       |-- schedule-one-modding/
 |       `-- schedule-one-custom-npcs/
+|-- .config/
+|   `-- dotnet-tools.json
+|-- .s1interop/
 |-- Core.cs
 |-- Utils/
 |   `-- Constants.cs
@@ -120,7 +170,7 @@ They are development guidance only. They are not compiled into the mod DLL and s
 - Use `GameLifecycle.OnPreLoad` for stable content definitions that save deserialization must resolve.
 - Use `GameLifecycle.OnLoadComplete` for systems that need the loaded world, managers, or player state.
 - Put IDs, version strings, config names, and log tags in `Utils/Constants.cs`.
-- Keep CrossCompat code on S1API wrappers and public abstractions. If a file needs direct game types, guard it with `#if MONO` / `#if IL2CPP` or keep it out of `CrossCompat`.
+- Keep CrossCompat code on S1API wrappers and public abstractions. If a file needs direct game types, turn on the S1Interop compiler, or guard it with `#if MONO` / `#if IL2CPP` and keep it out of `CrossCompat`.
 
 ## Useful Links
 
