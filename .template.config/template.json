@@ -23,8 +23,53 @@
         ".vs/**",
         "local.build.props",
         "**/*.user",
-        "**/*.suo"
+        "**/*.suo",
+        ".git",
+        ".git/**",
+        ".claude/**",
+        ".template.config/**"
+      ],
+      "modifiers": [
+        {
+          "condition": "(compiler)",
+          "exclude": [
+            "S1APITemplate.sln"
+          ]
+        }
       ]
+    },
+    {
+      "condition": "(compiler)",
+      "source": "./.template.config/compiler/",
+      "target": "./"
     }
-  ]
+  ],
+  "symbols": {
+    "compiler": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "displayName": "Use the S1Interop compiler",
+      "description": "For mods that use game types directly: write ordinary ScheduleOne code once and build two DLLs from it, one for Mono and one for IL2CPP. Without this, an S1API-only mod builds one DLL that runs on both."
+    },
+    "compilerProperty": {
+      "type": "generated",
+      "generator": "switch",
+      "replaces": "<UseS1InteropCompiler>false</UseS1InteropCompiler>",
+      "parameters": {
+        "evaluator": "C++",
+        "datatype": "string",
+        "cases": [
+          {
+            "condition": "(compiler)",
+            "value": "<UseS1InteropCompiler>true</UseS1InteropCompiler>"
+          },
+          {
+            "condition": "(!compiler)",
+            "value": "<UseS1InteropCompiler>false</UseS1InteropCompiler>"
+          }
+        ]
+      }
+    }
+  }
 }

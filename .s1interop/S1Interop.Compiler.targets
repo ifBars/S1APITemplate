@@ -1,0 +1,185 @@
+<Project>
+  <Import Project="S1Interop.Compiler.props" Condition="'$(_S1CompilerPropsImported)'!='true'" />
+  <!-- Experimental opt-in source lowering. Import this instead of the generator's game-reference integration. -->
+  <PropertyGroup>
+    <S1InteropCompilerRuntime Condition="'$(S1InteropCompilerRuntime)'==''">Mono</S1InteropCompilerRuntime>
+    <S1InteropCompilerTool Condition="'$(S1InteropCompilerTool)'==''">$(MSBuildThisFileDirectory)..\src\S1Interop.Cli\bin\Release\net8.0\S1Interop.Cli.dll</S1InteropCompilerTool>
+    <_S1CompilerCommand Condition="'$(S1InteropCompilerUseLocalTool)'=='true'">dotnet tool run s1interop --</_S1CompilerCommand>
+    <_S1CompilerCommand Condition="'$(S1InteropCompilerUseLocalTool)'!='true'">dotnet &quot;$(S1InteropCompilerTool)&quot;</_S1CompilerCommand>
+    <S1InteropCompilerMonoManaged Condition="'$(S1InteropCompilerMonoManaged)'==''">$(MonoGamePath)\Schedule I_Data\Managed</S1InteropCompilerMonoManaged>
+    <S1InteropCompilerNativeManaged Condition="'$(S1InteropCompilerNativeManaged)'==''">$(Il2CppGamePath)\MelonLoader\Il2CppAssemblies</S1InteropCompilerNativeManaged>
+    <_S1CompilerNullable Condition="'$(Nullable)'==''">disable</_S1CompilerNullable>
+    <_S1CompilerNullable Condition="'$(Nullable)'!=''">$(Nullable)</_S1CompilerNullable>
+    <_S1CompilerUseMono Condition="'$(S1InteropCompilerRuntime)'=='Mono' or '$(DesignTimeBuild)'=='true'">true</_S1CompilerUseMono>
+    <!-- Dependencies need the implementation path to locate the paired authoring metadata. -->
+    <ProduceReferenceAssembly Condition="'$(S1InteropCompilerRuntime)'=='Il2Cpp'">false</ProduceReferenceAssembly>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <_S1CompilerMonoAssembly Include="$(S1InteropCompilerMonoManaged)\*.dll"
+      Exclude="$(S1InteropCompilerMonoManaged)\mscorlib.dll;$(S1InteropCompilerMonoManaged)\netstandard.dll;$(S1InteropCompilerMonoManaged)\System.dll;$(S1InteropCompilerMonoManaged)\System.*.dll;$(S1InteropCompilerMonoManaged)\Mono.*.dll;$(S1InteropCompilerMonoManaged)\Accessibility.dll;$(S1InteropCompilerMonoManaged)\Novell.*.dll;$(S1InteropCompilerMonoManaged)\Edgegap.dll" />
+    <_S1CompilerNativeAssembly Include="$(S1InteropCompilerNativeManaged)\*.dll" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(_S1CompilerUseMono)'=='true'">
+    <Reference Include="@(_S1CompilerMonoAssembly)" Private="false" />
+    <Reference Include="$(MonoGamePath)\MelonLoader\net35\MelonLoader.dll" Private="false" />
+    <Reference Include="$(MonoGamePath)\MelonLoader\net35\0Harmony.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(_S1CompilerUseMono)'!='true'">
+    <Reference Include="@(_S1CompilerNativeAssembly)" Private="false" />
+    <Reference Include="$(Il2CppGamePath)\MelonLoader\net6\MelonLoader.dll" Private="false" />
+    <Reference Include="$(Il2CppGamePath)\MelonLoader\net6\0Harmony.dll" Private="false" />
+    <Reference Include="$(Il2CppGamePath)\MelonLoader\net6\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(Il2CppGamePath)\MelonLoader\net6\Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(Il2CppGamePath)\MelonLoader\Dependencies\SupportModules\Il2Cpp.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="S1InteropCompilerValidate" BeforeTargets="ResolveAssemblyReferences">
+    <Error Code="S1C906" Condition="'$(_S1CompilerConfigurationRuntime)'!='' and '$(_S1CompilerConfigurationRuntime)'!='$(S1InteropCompilerRuntime)'"
+      Text="The configuration runtime contradicts S1InteropCompilerRuntime. Select one consistent runtime." />
+    <Error Code="S1C901" Condition="'$(S1InteropCompilerRuntime)'!='Mono' and '$(S1InteropCompilerRuntime)'!='Il2Cpp'"
+      Text="S1InteropCompilerRuntime must be Mono or Il2Cpp." />
+    <Error Code="S1C902" Condition="!Exists('$(S1InteropCompilerMonoManaged)\Assembly-CSharp.dll')"
+      Text="Configure MonoGamePath in local.build.props. The compiler needs matching Mono game metadata to bind author source." />
+    <Error Code="S1C903" Condition="'$(_S1CompilerUseMono)'!='true' and !Exists('$(S1InteropCompilerNativeManaged)\Assembly-CSharp.dll')"
+      Text="Configure Il2CppGamePath in local.build.props and generate its MelonLoader interop assemblies by launching that install once." />
+  </Target>
+
+  <Target Name="S1InteropPrepareGameReferences" BeforeTargets="ResolveAssemblyReferences" DependsOnTargets="S1InteropCompilerValidate">
+    <Error Code="S1C904" Condition="'$(S1InteropCompilerUseLocalTool)'!='true' and !Exists('$(S1InteropCompilerTool)')"
+      Text="Build src/S1Interop.Cli/S1Interop.Cli.csproj in Release before building a compiler-enabled mod." />
+    <PropertyGroup>
+      <_S1CompilerReferenceRoot>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 's1interop-references'))</_S1CompilerReferenceRoot>
+    </PropertyGroup>
+    <MakeDir Directories="$(_S1CompilerReferenceRoot)" />
+    <WriteLinesToFile File="$(_S1CompilerReferenceRoot)\mono.list" Lines="@(_S1CompilerMonoAssembly->'%(FullPath)')" Overwrite="true" Encoding="UTF-8" WriteOnlyWhenDifferent="true" />
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="$(_S1CompilerCommand) compiler prepare-references --references &quot;$(_S1CompilerReferenceRoot)\mono.list&quot; --output &quot;$(_S1CompilerReferenceRoot)\mono&quot;" />
+    <ReadLinesFromFile File="$(_S1CompilerReferenceRoot)\mono\references.list">
+      <Output TaskParameter="Lines" ItemName="_S1CompilerPublicMonoAssembly" />
+    </ReadLinesFromFile>
+    <ItemGroup Condition="'$(_S1CompilerUseMono)'=='true'">
+      <Reference Remove="@(_S1CompilerMonoAssembly)" />
+      <Reference Include="@(_S1CompilerPublicMonoAssembly)" Private="false" />
+      <Compile Include="$(_S1CompilerReferenceRoot)\mono\Access.g.cs" />
+    </ItemGroup>
+    <WriteLinesToFile Condition="'$(_S1CompilerUseMono)'!='true'" File="$(_S1CompilerReferenceRoot)\native.list" Lines="@(_S1CompilerNativeAssembly->'%(FullPath)')" Overwrite="true" Encoding="UTF-8" WriteOnlyWhenDifferent="true" />
+    <Exec Condition="'$(_S1CompilerUseMono)'!='true'" WorkingDirectory="$(MSBuildProjectDirectory)" Command="$(_S1CompilerCommand) compiler prepare-references --references &quot;$(_S1CompilerReferenceRoot)\native.list&quot; --output &quot;$(_S1CompilerReferenceRoot)\native&quot;" />
+    <ReadLinesFromFile Condition="'$(_S1CompilerUseMono)'!='true'" File="$(_S1CompilerReferenceRoot)\native\references.list">
+      <Output TaskParameter="Lines" ItemName="_S1CompilerPublicNativeAssembly" />
+    </ReadLinesFromFile>
+    <ItemGroup Condition="'$(_S1CompilerUseMono)'!='true'">
+      <Reference Remove="@(_S1CompilerNativeAssembly)" />
+      <Reference Include="@(_S1CompilerPublicNativeAssembly)" Private="false" />
+      <Compile Include="$(_S1CompilerReferenceRoot)\native\Access.g.cs" />
+    </ItemGroup>
+    <ItemGroup>
+      <FileWrites Include="$(_S1CompilerReferenceRoot)\**\*" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Both backends bind ordinary Mono author source. Configuration-derived IL2CPP must not
+       activate handwritten proxy branches; other configuration/framework symbols stay intact. -->
+  <Target Name="S1InteropCompilerAuthoringDefines" BeforeTargets="S1InteropLowerSources;CoreCompile"
+    DependsOnTargets="AddImplicitDefineConstants">
+    <PropertyGroup>
+      <DefineConstants>$([System.Text.RegularExpressions.Regex]::Replace('$(DefineConstants)', '(^|[;,\s])(?:IL2CPP|MONO)(?=$|[;,\s])', '$1'));MONO</DefineConstants>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="S1InteropCompilerDomain" BeforeTargets="S1InteropLowerSources;CoreCompile"
+    Condition="'$(DesignTimeBuild)'!='true'">
+    <PropertyGroup>
+      <_S1CompilerDomain Condition="'$(S1InteropCompilerRuntime)'=='Mono'">MONO</_S1CompilerDomain>
+      <_S1CompilerDomain Condition="'$(S1InteropCompilerRuntime)'=='Il2Cpp'">IL2CPP</_S1CompilerDomain>
+      <_S1CompilerDomainSource>$(IntermediateOutputPath)S1Interop.Compiler.Domain.g.cs</_S1CompilerDomainSource>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_S1CompilerDomainSource)"
+      Lines="[assembly: global::MelonLoader.MelonPlatformDomain(global::MelonLoader.MelonPlatformDomainAttribute.CompatibleDomains.$(_S1CompilerDomain))]"
+      Overwrite="true" Encoding="UTF-8" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(_S1CompilerDomainSource)" />
+      <FileWrites Include="$(_S1CompilerDomainSource)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- A native reference replaces the same-named reference in the IL2CPP compilation only. That reference stays
+       the authoring surface, as it already is for the Mono output and the IDE. Use it for a prebuilt library that
+       ships separate Mono and IL2CPP builds whose public signatures name game types. -->
+  <Target Name="S1InteropPairNativeReferences" DependsOnTargets="ResolveReferences"
+    Condition="'$(S1InteropCompilerRuntime)'=='Il2Cpp' and '$(DesignTimeBuild)'!='true'">
+    <PropertyGroup>
+      <_S1CompilerMonoReferenceNames>;@(_S1CompilerPublicMonoAssembly->'%(Filename)');</_S1CompilerMonoReferenceNames>
+      <_S1CompilerNativeReferenceNames>;@(S1InteropNativeReference->'%(Filename)');</_S1CompilerNativeReferenceNames>
+    </PropertyGroup>
+    <ItemGroup>
+      <!-- An assembly the Mono game ships, such as Newtonsoft.Json, can also arrive from a package. The Mono build
+           resolves that conflict to the game's copy, so author binding uses the same one. -->
+      <_S1CompilerAuthorReference Include="@(ReferencePath)" Exclude="@(_S1CompilerPublicNativeAssembly)"
+        Condition="!$([System.String]::Copy('$(_S1CompilerMonoReferenceNames)').Contains(';%(ReferencePath.Filename);'))" />
+      <_S1CompilerAuthorReference Include="@(_S1CompilerPublicMonoAssembly)" />
+    </ItemGroup>
+    <ItemGroup Condition="'@(S1InteropNativeReference)'!=''">
+      <_S1CompilerPairedReference Include="@(ReferencePath)"
+        Condition="$([System.String]::Copy('$(_S1CompilerNativeReferenceNames)').Contains(';%(ReferencePath.Filename);'))" />
+      <_S1CompilerPairedRefAssembly Include="@(ReferencePathWithRefAssemblies)"
+        Condition="$([System.String]::Copy('$(_S1CompilerNativeReferenceNames)').Contains(';%(ReferencePathWithRefAssemblies.Filename);'))" />
+      <_S1CompilerPairedCopyLocal Include="@(ReferenceCopyLocalPaths)"
+        Condition="$([System.String]::Copy('$(_S1CompilerNativeReferenceNames)').Contains(';%(ReferenceCopyLocalPaths.Filename);'))" />
+      <ReferencePath Remove="@(_S1CompilerPairedReference)" />
+      <ReferencePath Include="@(S1InteropNativeReference->'%(FullPath)')" />
+      <ReferencePathWithRefAssemblies Remove="@(_S1CompilerPairedRefAssembly)" />
+      <ReferencePathWithRefAssemblies Include="@(S1InteropNativeReference->'%(FullPath)')" />
+      <!-- The authoring build and its symbols never belong beside an IL2CPP output. Set Private="true" to copy the native build. -->
+      <ReferenceCopyLocalPaths Remove="@(_S1CompilerPairedCopyLocal)" />
+      <ReferenceCopyLocalPaths Include="@(S1InteropNativeReference->'%(FullPath)')" Condition="'%(S1InteropNativeReference.Private)'=='true'" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="S1InteropLowerSources" BeforeTargets="CoreCompile" DependsOnTargets="ResolveReferences;S1InteropPairNativeReferences"
+    Condition="'$(S1InteropCompilerRuntime)'=='Il2Cpp' and '$(DesignTimeBuild)'!='true'">
+    <Error Code="S1C904" Condition="'$(S1InteropCompilerUseLocalTool)'!='true' and !Exists('$(S1InteropCompilerTool)')"
+      Text="Build src/S1Interop.Cli/S1Interop.Cli.csproj in Release before building a compiler-enabled mod." />
+    <PropertyGroup>
+      <_S1CompilerOutput>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 's1interop-lowered'))</_S1CompilerOutput>
+    </PropertyGroup>
+    <MakeDir Directories="$(_S1CompilerOutput)" />
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="$(_S1CompilerCommand) compiler verify-installations --mono-game-path &quot;$(MonoGamePath)&quot; --il2cpp-game-path &quot;$(Il2CppGamePath)&quot; --report &quot;$(_S1CompilerOutput)\versions.json&quot;" />
+    <WriteLinesToFile File="$(_S1CompilerOutput)\author-sources.list" Lines="@(Compile->'%(FullPath)')" Overwrite="true" Encoding="UTF-8" />
+    <WriteLinesToFile File="$(_S1CompilerOutput)\author-references.list" Lines="@(_S1CompilerAuthorReference->'%(FullPath)')" Overwrite="true" Encoding="UTF-8" />
+    <WriteLinesToFile File="$(_S1CompilerOutput)\target-references.list" Lines="@(ReferencePath->'%(FullPath)')" Overwrite="true" Encoding="UTF-8" />
+    <WriteLinesToFile File="$(_S1CompilerOutput)\native-references.list" Lines="@(S1InteropNativeReference->'%(FullPath)')" Overwrite="true" Encoding="UTF-8" />
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="$(_S1CompilerCommand) compiler lower --sources &quot;$(_S1CompilerOutput)\author-sources.list&quot; --author-references &quot;$(_S1CompilerOutput)\author-references.list&quot; --target-references &quot;$(_S1CompilerOutput)\target-references.list&quot; --native-references &quot;$(_S1CompilerOutput)\native-references.list&quot; --output &quot;$(_S1CompilerOutput)\sources&quot; --assembly-name &quot;$(AssemblyName)&quot; --defines &quot;$(DefineConstants)&quot; --lang-version &quot;$(LangVersion)&quot; --nullable &quot;$(_S1CompilerNullable)&quot;" />
+    <ReadLinesFromFile File="$(_S1CompilerOutput)\sources\sources.list">
+      <Output TaskParameter="Lines" ItemName="_S1CompilerLoweredSource" />
+    </ReadLinesFromFile>
+    <PropertyGroup>
+      <!-- Author syntax was checked with its requested version; generated initialization needs C# 9+. -->
+      <LangVersion Condition="'$(LangVersion)'!='preview'">latest</LangVersion>
+    </PropertyGroup>
+    <ItemGroup>
+      <Compile Remove="@(Compile)" />
+      <Compile Include="@(_S1CompilerLoweredSource)" />
+      <ReferencePath Remove="@(ReferencePath)" Condition="'%(ReferencePath.Filename)'=='S1Interop.Runtime'" />
+      <ReferencePath Include="$(_S1CompilerOutput)\sources\S1Interop.Runtime.dll" />
+      <ReferencePathWithRefAssemblies Remove="@(ReferencePathWithRefAssemblies)" Condition="'%(ReferencePathWithRefAssemblies.Filename)'=='S1Interop.Runtime'" />
+      <ReferencePathWithRefAssemblies Include="$(_S1CompilerOutput)\sources\S1Interop.Runtime.dll" />
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.Filename)'=='S1Interop.Runtime'" />
+      <ReferenceCopyLocalPaths Include="$(_S1CompilerOutput)\sources\S1Interop.Runtime.dll" />
+      <FileWrites Include="$(_S1CompilerOutput)\**\*" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="S1InteropCopyAuthoringReferences" AfterTargets="CopyFilesToOutputDirectory"
+    Condition="'$(S1InteropCompilerRuntime)'=='Il2Cpp' and '$(DesignTimeBuild)'!='true'">
+    <ReadLinesFromFile File="$(_S1CompilerOutput)\sources\authoring-references.list">
+      <Output TaskParameter="Lines" ItemName="_S1CompilerAuthoringDependency" />
+    </ReadLinesFromFile>
+    <MakeDir Directories="$(TargetDir).s1interop\authoring" />
+    <Copy SourceFiles="$(_S1CompilerOutput)\sources\authoring.dll" DestinationFiles="$(TargetDir).s1interop\authoring\$(TargetFileName)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_S1CompilerAuthoringDependency)" DestinationFolder="$(TargetDir).s1interop\authoring" SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <FileWrites Include="$(TargetDir).s1interop\authoring\$(TargetFileName);@(_S1CompilerAuthoringDependency->'$(TargetDir).s1interop\authoring\%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
+</Project>

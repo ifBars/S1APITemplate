@@ -4,10 +4,11 @@
     <!-- Set to true if you want builds to copy the mod DLL into the target Mods folder. -->
     <AutomateLocalDeployment>false</AutomateLocalDeployment>
 
-    <!-- Mono / CrossCompat install root. Usually the alternate or alternate-beta Steam branch. -->
+    <!-- Mono install root, also used by CrossCompat. Usually the alternate or alternate-beta Steam branch. -->
     <LocalMonoDeploymentPath>C:\Program Files (x86)\Steam\steamapps\common\Schedule I</LocalMonoDeploymentPath>
 
-    <!-- IL2CPP install root. Usually the none or beta Steam branch. -->
+    <!-- IL2CPP install root. Usually the none or beta Steam branch.
+         The S1Interop compiler needs both installs, on the same game version. -->
     <LocalIl2CppDeploymentPath>C:\Program Files (x86)\Steam\steamapps\common\Schedule I</LocalIl2CppDeploymentPath>
 
     <!-- Derived paths. Override only if your install has a non-standard layout. -->
