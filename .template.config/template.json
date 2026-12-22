@@ -50,7 +50,7 @@
       "datatype": "bool",
       "defaultValue": "false",
       "displayName": "Use the S1Interop compiler",
-      "description": "Write ordinary ScheduleOne code once and build both the Mono and the IL2CPP DLL from it with the S1Interop compiler."
+      "description": "For mods that use game types directly: write ordinary ScheduleOne code once and build two DLLs from it, one for Mono and one for IL2CPP. Without this, an S1API-only mod builds one DLL that runs on both."
     },
     "compilerProperty": {
       "type": "generated",

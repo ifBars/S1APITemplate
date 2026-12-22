@@ -2,7 +2,21 @@
 
 A beginner-friendly Schedule I mod template for [S1API.Forked](https://www.nuget.org/packages/S1API.Forked), MelonLoader, and Harmony. The project currently pins S1API.Forked 3.3.0.
 
-The default path is `CrossCompat`: one mod assembly that stays on S1API/MelonLoader abstractions and avoids direct `ScheduleOne` or `Il2CppScheduleOne` game types. When your mod needs game types that S1API does not wrap, either turn on the [S1Interop compiler](#direct-game-access-with-the-s1interop-compiler) and write that code once, or build `Mono` and `Il2cpp` by hand and handle the runtime differences yourself.
+## Pick an Approach
+
+Decide by whether your mod needs game types (`ScheduleOne.*`) that S1API does not wrap:
+
+| | S1API only (default) | Game types with the S1Interop compiler |
+| --- | --- | --- |
+| Your code uses | S1API wrappers, no `ScheduleOne` types | S1API wrappers and Mono `ScheduleOne` types |
+| Create it with | `dotnet new s1api -n MyMod` | `dotnet new s1api -n MyMod --compiler` |
+| Build configuration | `CrossCompat` | `DualRuntime` |
+| Codebases to maintain | One | One, with no IL2CPP code |
+| What you ship | **One DLL** that runs on Mono and IL2CPP | **Two DLLs**, one per runtime. Neither runs on the other |
+
+`CrossCompat` describes the DLL: the same file works on both runtimes. `DualRuntime` describes the source: you write it once, and each runtime gets its own DLL.
+
+Start with S1API only. You can turn on the [S1Interop compiler](#direct-game-access-with-the-s1interop-compiler) later without changing your existing code. You can also build `Mono` and `Il2cpp` [by hand](#build-configurations) and handle the runtime differences yourself.
 
 ## Quick Start
 
@@ -14,7 +28,7 @@ dotnet new s1api -n MyScheduleOneMod
 Set-Location .\MyScheduleOneMod
 ```
 
-Add `--compiler` to `dotnet new s1api` to start with the S1Interop compiler turned on.
+Add `--compiler` to `dotnet new s1api` if your mod uses game types directly.
 
 2. Run the setup script once from the generated project:
 
@@ -22,10 +36,14 @@ Add `--compiler` to `dotnet new s1api` to start with the S1Interop compiler turn
 .\setup.ps1
 ```
 
-3. Build the recommended starter configuration:
+3. Build the mod:
 
 ```powershell
+# S1API only: one DLL for both runtimes
 dotnet build .\S1APITemplate.sln -c CrossCompat
+
+# Created with --compiler: one DLL per runtime
+dotnet build .\S1APITemplate.sln -c DualRuntime
 ```
 
 The script writes `local.build.props` with your local Schedule I install paths. That file is ignored by git.
@@ -44,21 +62,21 @@ To copy successful builds into the target `Mods` folder, generate props with dep
 
 ## Build Configurations
 
-These apply while the [S1Interop compiler](#direct-game-access-with-the-s1interop-compiler) is off. With it on, `CrossCompat` is the only one.
+These apply while the [S1Interop compiler](#direct-game-access-with-the-s1interop-compiler) is off. With it on, `DualRuntime` is the only one.
 
-`CrossCompat` is the recommended default for S1API mods.
+`CrossCompat` is the recommended default for S1API mods. It writes one DLL that runs on both runtimes, which only works while your code stays off direct game types.
 
 ```powershell
 dotnet build .\S1APITemplate.sln -c CrossCompat
 ```
 
-`Mono` targets the Mono/alternate branch and includes direct Mono game assembly references.
+`Mono` targets the Mono/alternate branch and includes direct Mono game assembly references. Its DLL runs on Mono only.
 
 ```powershell
 dotnet build .\S1APITemplate.sln -c Mono
 ```
 
-`Il2cpp` targets the IL2CPP/default branch and includes generated Il2Cpp assembly references.
+`Il2cpp` targets the IL2CPP/default branch and includes generated Il2Cpp assembly references. Its DLL runs on IL2CPP only.
 
 ```powershell
 dotnet build .\S1APITemplate.sln -c Il2cpp
@@ -81,10 +99,12 @@ Then, with the .NET 8 SDK or later:
 ```powershell
 .\setup.ps1
 dotnet tool restore
-dotnet build .\S1APITemplate.sln -c CrossCompat
+dotnet build .\S1APITemplate.csproj -c DualRuntime
 ```
 
-- `CrossCompat` is the only configuration in this mode. One build writes both DLLs, `S1APITemplate_Mono.dll` and `S1APITemplate_Il2cpp.dll`, under `bin/CrossCompat/`. You ship both.
+- `DualRuntime` is the only configuration in this mode. One build writes two DLLs under `bin/DualRuntime/`: `S1APITemplate_Mono.dll` for Mono players and `S1APITemplate_Il2cpp.dll` for IL2CPP players.
+- **Ship both, and label them.** Unlike a `CrossCompat` DLL, each one runs only on the runtime in its name.
+- If you turned the compiler on by hand, your solution still lists the other configurations. Build the project file as above, or add `DualRuntime` in your IDE's configuration manager.
 - There is no IL2CPP code to maintain: write the Mono game types, without `#if IL2CPP` or `Il2Cpp` namespaces. Your editor shows the Mono API.
 - The build needs both installs, on the same game version, and the IL2CPP install must have been launched once with MelonLoader. `local.build.props` has to name both.
 - S1API wrappers that hold a game object give it to you with `ToS1()`, and some take one back with `FromS1`:
@@ -123,7 +143,7 @@ dotnet build ..\S1API\S1API.sln -c Il2CppMelon -p:AutomateLocalDeployment=false
 <LocalS1APIRoot>..\S1API</LocalS1APIRoot>
 ```
 
-`CrossCompat` and `Mono` consume the local `MonoMelon` build; `Il2cpp` consumes the local `Il2CppMelon` build. Override `LocalS1APIForkedPath` only for a non-standard output layout.
+`CrossCompat` and `Mono` consume the local `MonoMelon` build; `Il2cpp` consumes the local `Il2CppMelon` build; `DualRuntime` needs both. Override `LocalS1APIForkedPath` only for a non-standard output layout.
 
 ## Included References
 
@@ -172,7 +192,7 @@ They are development guidance only. They are not compiled into the mod DLL and s
 - Use `GameLifecycle.OnPreLoad` for stable content definitions that save deserialization must resolve.
 - Use `GameLifecycle.OnLoadComplete` for systems that need the loaded world, managers, or player state.
 - Put IDs, version strings, config names, and log tags in `Utils/Constants.cs`.
-- Keep CrossCompat code on S1API wrappers and public abstractions. If a file needs direct game types, turn on the S1Interop compiler, or guard it with `#if MONO` / `#if IL2CPP` and keep it out of `CrossCompat`.
+- Keep `CrossCompat` code on S1API wrappers and public abstractions. If you need direct game types, turn on the S1Interop compiler and build `DualRuntime`, or guard the code with `#if MONO` / `#if IL2CPP` and keep it out of `CrossCompat`.
 
 ## Useful Links
 

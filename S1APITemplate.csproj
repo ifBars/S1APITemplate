@@ -3,7 +3,8 @@
 
   <PropertyGroup>
     <!-- Set to true to write ordinary ScheduleOne code once and let the S1Interop compiler build it for both
-         runtimes. CrossCompat is then the only configuration, and one build writes both DLLs. See README.md. -->
+         runtimes. DualRuntime is then the only configuration: one build writes a Mono DLL and an IL2CPP DLL.
+         Leave it false for CrossCompat, which writes one DLL that runs on both. See README.md. -->
     <UseS1InteropCompiler>false</UseS1InteropCompiler>
     <_CompilerBuild Condition="'$(UseS1InteropCompiler)' == 'true'">true</_CompilerBuild>
     <S1InteropCompilerUseLocalTool>true</S1InteropCompilerUseLocalTool>
@@ -27,7 +28,7 @@
     <LangVersion>latest</LangVersion>
     <NeutralLanguage>en-US</NeutralLanguage>
     <Configurations Condition="'$(_CompilerBuild)' != 'true'">CrossCompat;Mono;Il2cpp</Configurations>
-    <Configurations Condition="'$(_CompilerBuild)' == 'true'">CrossCompat</Configurations>
+    <Configurations Condition="'$(_CompilerBuild)' == 'true'">DualRuntime</Configurations>
     <Platforms>AnyCPU</Platforms>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
@@ -55,7 +56,7 @@
     <AssemblyName Condition="'$(_TargetsIl2Cpp)' == 'true'">S1APITemplate_Il2cpp</AssemblyName>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)' == 'CrossCompat' and '$(_CompilerBuild)' != 'true'">
+  <PropertyGroup Condition="'$(Configuration)' == 'CrossCompat'">
     <DefineConstants>$(DefineConstants);CROSS_COMPAT;MONO</DefineConstants>
     <AssemblyName>S1APITemplate</AssemblyName>
   </PropertyGroup>
@@ -255,8 +256,12 @@
     <Error Condition="'$(LocalS1APIForkedPath)' != '' and !Exists('$(LocalS1APIForkedPath)')" Text="Local S1API was not found at '$(LocalS1APIForkedPath)'. Build S1API with configuration '$(LocalS1APIBuildConfiguration)', set LocalS1APIRoot/LocalS1APIForkedPath, or turn UseLocalS1APIForked off." />
   </Target>
 
-  <Target Name="ValidateCompilerConfiguration" BeforeTargets="S1InteropCompilerValidate" Condition="'$(_CompilerBuild)' == 'true' and '$(Configuration)' != 'CrossCompat'">
-    <Error Text="With UseS1InteropCompiler on, CrossCompat is the only configuration and builds both runtimes. Build with '-c CrossCompat'." />
+  <Target Name="ValidateCompilerConfiguration" BeforeTargets="S1InteropCompilerValidate" Condition="'$(_CompilerBuild)' == 'true' and '$(Configuration)' != 'DualRuntime'">
+    <Error Text="UseS1InteropCompiler is on, so build $(MSBuildProjectFile) with '-c DualRuntime'. It writes a Mono DLL and an IL2CPP DLL from the same source. The other configurations need UseS1InteropCompiler off." />
+  </Target>
+
+  <Target Name="ValidateCompilerEnabled" BeforeTargets="ResolveReferences" Condition="'$(_CompilerBuild)' != 'true' and '$(Configuration)' == 'DualRuntime'">
+    <Error Text="DualRuntime needs the S1Interop compiler. Set UseS1InteropCompiler to true in $(MSBuildProjectFile)." />
   </Target>
 
   <Target Name="ValidateCompilerPaths" BeforeTargets="S1InteropCompilerValidate" Condition="'$(_CompilerBuild)' == 'true'">
@@ -275,19 +280,20 @@
   <!-- The build itself writes the Mono DLL. These run the same project again for the IL2CPP one. -->
   <Target Name="BuildCompilerIl2Cpp" AfterTargets="Build" Condition="'$(_CompilerBuild)' == 'true' and '$(_TargetsIl2Cpp)' != 'true' and '$(DesignTimeBuild)' != 'true'">
     <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Build" Properties="S1InteropCompilerRuntime=Il2Cpp" />
+    <Message Text="[DualRuntime] Built S1APITemplate_Mono.dll for Mono and S1APITemplate_Il2cpp.dll for IL2CPP. Ship both; each runs only on its own runtime." Importance="high" />
   </Target>
 
   <Target Name="CleanCompilerIl2Cpp" AfterTargets="Clean" Condition="'$(_CompilerBuild)' == 'true' and '$(_TargetsIl2Cpp)' != 'true'">
     <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Clean" Properties="S1InteropCompilerRuntime=Il2Cpp" />
   </Target>
 
-  <Target Name="DeployCrossCompat" AfterTargets="Build" Condition="'$(AutomateLocalDeployment)' == 'true' and '$(Configuration)' == 'CrossCompat' and '$(_TargetsIl2Cpp)' != 'true' and '$(LocalMonoDeploymentPath)' != ''">
+  <Target Name="DeployCrossCompat" AfterTargets="Build" Condition="'$(AutomateLocalDeployment)' == 'true' and '$(Configuration)' == 'CrossCompat' and '$(LocalMonoDeploymentPath)' != ''">
     <Message Text="[CrossCompat] Copying $(TargetFileName) to $(LocalMonoDeploymentPath)\Mods" Importance="high" />
     <MakeDir Directories="$(LocalMonoDeploymentPath)\Mods" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(LocalMonoDeploymentPath)\Mods" SkipUnchangedFiles="true" />
   </Target>
 
-  <Target Name="DeployMono" AfterTargets="Build" Condition="'$(AutomateLocalDeployment)' == 'true' and '$(Configuration)' == 'Mono' and '$(LocalMonoDeploymentPath)' != ''">
+  <Target Name="DeployMono" AfterTargets="Build" Condition="'$(AutomateLocalDeployment)' == 'true' and ('$(Configuration)' == 'Mono' or ('$(_CompilerBuild)' == 'true' and '$(_TargetsIl2Cpp)' != 'true')) and '$(LocalMonoDeploymentPath)' != ''">
     <Message Text="[Mono] Copying $(TargetFileName) to $(LocalMonoDeploymentPath)\Mods" Importance="high" />
     <MakeDir Directories="$(LocalMonoDeploymentPath)\Mods" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(LocalMonoDeploymentPath)\Mods" SkipUnchangedFiles="true" />

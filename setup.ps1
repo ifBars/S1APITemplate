@@ -134,7 +134,7 @@ Set-Content -LiteralPath $propsPath -Value $content -Encoding UTF8
 
 Write-Host "Wrote $propsPath"
 if ($MonoPath) {
-    Write-Host "Mono/CrossCompat install: $MonoPath"
+    Write-Host "Mono install: $MonoPath"
 }
 if ($Il2CppPath) {
     Write-Host "Il2Cpp install: $Il2CppPath"
