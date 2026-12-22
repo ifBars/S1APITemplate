@@ -28,6 +28,8 @@
         ".git",
         ".git/**",
         ".claude/**",
+        ".github/**",
+        ".template.package/**",
         ".template.config/**"
       ],
       "modifiers": [
