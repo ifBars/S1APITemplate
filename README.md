@@ -44,6 +44,8 @@ To copy successful builds into the target `Mods` folder, generate props with dep
 
 ## Build Configurations
 
+These apply while the [S1Interop compiler](#direct-game-access-with-the-s1interop-compiler) is off. With it on, `CrossCompat` is the only one.
+
 `CrossCompat` is the recommended default for S1API mods.
 
 ```powershell
@@ -68,7 +70,7 @@ Players still need MelonLoader and S1API installed in the game at runtime.
 
 S1API wrappers cover most mods. When you need a game type directly, the [S1Interop](https://github.com/ifBars/S1Interop) compiler lets you write ordinary `ScheduleOne` code once, without `#if` blocks or `Il2Cpp` type names, and builds it for both runtimes. The compiler is experimental, so test your mod on each runtime.
 
-Turn it on in `S1APITemplate.csproj` (`dotnet new s1api --compiler` does this for you):
+Turn it on in `S1APITemplate.csproj` (`dotnet new s1api --compiler` does this for you, and leaves `Mono` and `Il2cpp` out of the solution):
 
 ```xml
 <UseS1InteropCompiler>true</UseS1InteropCompiler>
@@ -79,12 +81,12 @@ Then, with the .NET 8 SDK or later:
 ```powershell
 .\setup.ps1
 dotnet tool restore
-dotnet build .\S1APITemplate.sln -c Mono
-dotnet build .\S1APITemplate.sln -c Il2cpp
+dotnet build .\S1APITemplate.sln -c CrossCompat
 ```
 
-- Both builds need both installs, on the same game version, and the IL2CPP install must have been launched once with MelonLoader. `local.build.props` has to name both.
-- You ship two DLLs, `S1APITemplate_Mono.dll` and `S1APITemplate_Il2cpp.dll`. `CrossCompat` is not used in this mode.
+- `CrossCompat` is the only configuration in this mode. One build writes both DLLs, `S1APITemplate_Mono.dll` and `S1APITemplate_Il2cpp.dll`, under `bin/CrossCompat/`. You ship both.
+- There is no IL2CPP code to maintain: write the Mono game types, without `#if IL2CPP` or `Il2Cpp` namespaces. Your editor shows the Mono API.
+- The build needs both installs, on the same game version, and the IL2CPP install must have been launched once with MelonLoader. `local.build.props` has to name both.
 - S1API wrappers that hold a game object give it to you with `ToS1()`, and some take one back with `FromS1`:
 
 ```csharp
