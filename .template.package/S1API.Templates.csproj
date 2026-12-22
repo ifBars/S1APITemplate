@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Packs this repository as a dotnet new template. The folder name starts with a dot so that the template's own
+       project file, one level up, does not pick up anything in here. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <PackageType>Template</PackageType>
+    <PackageId>S1API.Templates</PackageId>
+    <Version Condition="'$(Version)' == ''">0.0.0-dev</Version>
+    <Title>S1API Templates</Title>
+    <Authors>ifBars</Authors>
+    <Description>Project template for Schedule I mods that use S1API. Adds "dotnet new s1api", with an optional S1Interop compiler setup.</Description>
+    <PackageTags>dotnet-new;template;schedule-one;s1api;melonloader;modding</PackageTags>
+    <PackageProjectUrl>https://ifbars.github.io/S1API/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/ifBars/S1APITemplate</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <!-- The template needs its .config, .s1interop, .agents and .gitignore. -->
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <!-- NU5128: a template package has no lib folder. NU5110, NU5111: setup.ps1 is not a NuGet install script. -->
+    <NoWarn>$(NoWarn);NU5110;NU5111;NU5128</NoWarn>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);CollectTemplateFiles</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <!-- Packs only files that git tracks, so local.build.props and downloaded S1API builds can never end up in it. -->
+  <Target Name="CollectTemplateFiles">
+    <PropertyGroup>
+      <_TemplateRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..'))</_TemplateRoot>
+    </PropertyGroup>
+    <Exec Command="git -c core.quotepath=off ls-files -- . &quot;:(exclude).github&quot; &quot;:(exclude).template.package&quot;"
+          WorkingDirectory="$(_TemplateRoot)" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" ItemName="_TemplateFile" />
+    </Exec>
+    <Error Condition="'@(_TemplateFile)' == ''" Text="git listed no template files. Pack from a clone of the repository." />
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="@(_TemplateFile->'$(_TemplateRoot)%(Identity)')">
+        <PackagePath>$([System.IO.Path]::GetDirectoryName('content/%(_TemplateFile.Identity)').Replace('\', '/'))/</PackagePath>
+      </TfmSpecificPackageFile>
+    </ItemGroup>
+  </Target>
+</Project>

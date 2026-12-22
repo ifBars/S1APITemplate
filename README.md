@@ -22,15 +22,17 @@ Start with S1API only. You can turn on the [S1Interop compiler](#direct-game-acc
 
 ## Quick Start
 
-1. Clone this repository, or install it as a local .NET template and create a project:
+1. Install the template once per computer, then create a project. You need the [.NET SDK](https://dotnet.microsoft.com/download), version 8 or later:
 
 ```powershell
-dotnet new install .
+dotnet new install S1API.Templates
 dotnet new s1api -n MyScheduleOneMod
 Set-Location .\MyScheduleOneMod
 ```
 
 Add `--compiler` to `dotnet new s1api` if your mod uses game types directly.
+
+Run `dotnet new update` to get newer versions of the template. Projects you already created don't change. If you installed the template from a clone before, remove that one first: `dotnet new uninstall` lists the command for it.
 
 2. Run the setup script once from the generated project:
 
