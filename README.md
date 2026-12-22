@@ -1,8 +1,6 @@
 # S1APITemplate
 
-A beginner-friendly Schedule I mod template for [S1API.Forked](https://www.nuget.org/packages/S1API.Forked), MelonLoader, and Harmony. The project currently pins S1API.Forked 3.2.5.
-
-> **Beta only for now:** the compiler option (`--compiler`, `DualRuntime`) needs S1API 3.3.0, which is only out as a beta. Set those projects up with `.\setup.ps1 -Beta`, as described in [Using the S1API Beta](#using-the-s1api-beta). Without it, their restore fails with `NU1102`. S1API-only projects are not affected.
+A beginner-friendly Schedule I mod template for [S1API.Forked](https://www.nuget.org/packages/S1API.Forked), MelonLoader, and Harmony. The project currently pins S1API.Forked 3.3.0.
 
 ## Pick an Approach
 
@@ -141,7 +139,7 @@ if (wrapper != null)
 - On IL2CPP the mod needs `S1Interop.Runtime.dll` in the game's `UserLibs` folder. S1API releases include it, so players who install S1API already have it.
 - The pinned tool version is in `.config/dotnet-tools.json` and the build files in `.s1interop/` belong to that version. Commit both.
 
-S1API's [S1Interop compiler guide](https://ifbars.github.io/S1API/beta/docs/s1interop-compiler.html) explains how to use the compiler, what it supports and its limits.
+S1API's [S1Interop compiler guide](https://ifbars.github.io/S1API/docs/s1interop-compiler.html) explains how to use the compiler, what it supports and its limits.
 
 ### Without the compiler
 

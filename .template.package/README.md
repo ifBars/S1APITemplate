@@ -10,7 +10,7 @@ Set-Location .\MyMod
 dotnet build .\MyMod.sln -c CrossCompat
 ```
 
-This builds one DLL that runs on both Mono and IL2CPP. If your mod needs the game's own types, add `--compiler` to `dotnet new s1api` and read the [S1Interop compiler guide](https://ifbars.github.io/S1API/beta/docs/s1interop-compiler.html).
+This builds one DLL that runs on both Mono and IL2CPP. If your mod needs the game's own types, add `--compiler` to `dotnet new s1api` and read the [S1Interop compiler guide](https://ifbars.github.io/S1API/docs/s1interop-compiler.html).
 
 Update the template with `dotnet new update`. Projects you already created don't change.
 
